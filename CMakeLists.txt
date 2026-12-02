@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 4.1)
 project(Variland LANGUAGES C CXX)
 
-set(CMAKE_C_STANDARD 99)
+# set(CMAKE_C_STANDARD 99)
 set(CMAKE_CXX_STANDARD 20)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -13,7 +13,7 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE)
 
 if((CMAKE_CXX_COMPILER_ID STREQUAL "GNU") OR (CMAKE_CXX_COMPILER_ID STREQUAL "Clang"))
-    string(APPEND CMAKE_CXX_FLAGS " -Wall")
+    # string(APPEND CMAKE_CXX_FLAGS " -Wall")
 elseif(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
     string(APPEND CMAKE_CXX_FLAGS " /MP")
     string(APPEND CMAKE_C_FLAGS " /MP")
@@ -46,8 +46,6 @@ if (NOT raylib_FOUND)
         FetchContent_MakeAvailable(raylib)
     endif()
 endif()
-
-#-- OpenGL (glad)
 
 set(LIBRARIES
     raylib
