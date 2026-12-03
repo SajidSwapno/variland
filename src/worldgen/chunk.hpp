@@ -7,6 +7,6 @@ inline constexpr int CHUNK_HEIGHT = 16;
 
 struct Chunk {
     vec2 ChunkTilePos = {0};
-    vec2 ChunkRelPos = {0};
+    vec2 ChunkPos = {0};
     int Data[CHUNK_WIDTH * CHUNK_HEIGHT] = {0};
 };
