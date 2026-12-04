@@ -1,14 +1,16 @@
 #include <cmath>
-#include <cstdlib>
 #include <raylib.h>
 #include "game.hpp"
+#include "worldgen/noise.hpp"
+
+#define sign(x) ((x) < 0) ? -1 : 1
 
 static i32 terrain[100*100] = {0};
 static f32 dirt_noise[CHUNK_WIDTH] = {0};
 static f32 stone_noise[CHUNK_WIDTH] = {0};
+static f32 trench_noise[CHUNK_WIDTH] = {0};
 
 static void GenerateTerrain(Chunk *chunk);
-static void GenerateNoise(float *noise, float position, int size, int sample_distance, int seed);
 
 bool IsRelChunkPosInBounds(vec2 pos);
 
@@ -118,48 +120,44 @@ void GameExit(GameState &s) {
 }
 
 static void GenerateTerrain(Chunk *chunk) {
-    GenerateNoise(dirt_noise, chunk->ChunkPos.x, CHUNK_WIDTH, 4, 758947);
-    GenerateNoise(stone_noise, chunk->ChunkPos.x, CHUNK_WIDTH, 4, 329578);
+    int seeds[3] = {374839, 4384, 43489};
+    GenerateFractalPerlin(dirt_noise, chunk->ChunkTilePos.x, CHUNK_WIDTH, 50, 3, seeds, 0.7);
+    GenerateNoise(stone_noise, chunk->ChunkTilePos.x, CHUNK_WIDTH, 15, 329578, false);
+    // GenerateNoise(trench_noise, chunk->ChunkTilePos.x, CHUNK_WIDTH, 90, 473897, true);
 
     for (int y = 0; y < CHUNK_HEIGHT; y++) {
         for (int x = 0; x < CHUNK_WIDTH; x++) {
-            int dirt_height = (dirt_noise[x] * 10);
-            int stone_height = (stone_noise[x] * 6 - 8);
+            f32 noise = dirt_noise[x] * 100;
+            f32 noise2 = trench_noise[x] * 100;
+            // noise2 = sign(noise2) * noise2 * noise2;
+            // noise = sign(noise) * noise * noise;
+
+            int dirt_height = floor(noise);
+
+            if (dirt_height < 0) {
+                dirt_height += noise2;
+            }
+
+            int stone_height = floor(stone_noise[x] * 15 - 8);
 
             int world_x = x + chunk->ChunkTilePos.x;
             int world_y = y + chunk->ChunkTilePos.y;
 
             if (world_y == dirt_height) { // grass at the top
                 chunk->Data[y * CHUNK_WIDTH + x] = 1;
+
+                if (world_y < stone_height) {
+                    chunk->Data[y * CHUNK_WIDTH + x] = 3;
+                }
             }
             if (world_y < dirt_height) { // dirt below
                 chunk->Data[y * CHUNK_WIDTH + x] = 2;
-            }
-            if (world_y < stone_height) {
-                chunk->Data[y * CHUNK_WIDTH + x] = 3;
+
+                if (world_y < stone_height) {
+                    chunk->Data[y * CHUNK_WIDTH + x] = 3;
+                }
             }
         }
-    }
-}
-
-// @param position[in] position in noise map (WIP)
-// @param sample_distance[in] distance between each pseudo random value
-static void GenerateNoise(float *noise, float position, int size, int sample_distance, int seed) {
-    // basic noise gen
-    float full_seed = seed + int(position);
-
-    std::srand(full_seed);
-    for (int i = 0; i < size / sample_distance; i++) {
-        float num = (float(std::rand() % 100) / 99) - 0.5;
-        num *= 2;
-        noise[i * sample_distance] = num;
-    }
-
-    for (int i = 0; i < size; i++) {
-        if (i % sample_distance == 0) continue; // don't edit the original random values
-        int bi = (i / sample_distance) * sample_distance;
-
-        noise[i] = Lerp(noise[bi], noise[bi + sample_distance], float(i - bi) / float(sample_distance)); // lerp between the two points
     }
 }
 
@@ -173,3 +171,4 @@ bool IsRelChunkPosInBounds(vec2 pos) {
     return (pos.x >= 0 && pos.x < WORLD_WIDTH &&
             pos.y >= 0 && pos.y < WORLD_HEIGHT);
 }
+
