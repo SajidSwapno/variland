@@ -9,6 +9,10 @@ static i32 terrain[100*100] = {0};
 static f32 dirt_noise[CHUNK_WIDTH] = {0};
 static f32 stone_noise[CHUNK_WIDTH] = {0};
 static f32 trench_noise[CHUNK_WIDTH] = {0};
+static f32 small_cave_noise[CHUNK_WIDTH * CHUNK_HEIGHT] = {0};
+static f32 big_cave_noise[CHUNK_WIDTH * CHUNK_HEIGHT] = {0};
+static f32 spagetti_cave_noise[CHUNK_WIDTH * CHUNK_HEIGHT] = {0};
+static f32 spagetti_cutter_noise[CHUNK_WIDTH * CHUNK_HEIGHT] = {0};
 
 static void GenerateTerrain(Chunk *chunk);
 
@@ -92,7 +96,6 @@ void GameRender(GameState &s) {
         Chunk *chunk = s.chunks[k];
         for (int i = 0; i < CHUNK_WIDTH; i++) {
             for (int j = 0; j < CHUNK_WIDTH; j++) {
-
                 vec2 tile_pos = {float(j + chunk->ChunkTilePos.x) , float(i + chunk->ChunkTilePos.y)}; // flipped y axis
 
                 int screen_x = (tile_pos.x * TILE_SIZE) + s.screen_to_origin.x;
@@ -107,6 +110,9 @@ void GameRender(GameState &s) {
                 else if (chunk->Data[i * CHUNK_WIDTH + j] ==  3) {
                     DrawRectangle(screen_x, screen_y, TILE_SIZE, TILE_SIZE, GRAY);
                 }
+
+                /* unsigned char shade = chunk->Data[i * CHUNK_WIDTH + j];
+                DrawRectangle(screen_x, screen_y, TILE_SIZE, TILE_SIZE, {shade, shade, shade, 255}); */
             }
         }
 
@@ -120,9 +126,20 @@ void GameExit(GameState &s) {
 }
 
 static void GenerateTerrain(Chunk *chunk) {
-    int seeds[3] = {374839, 4384, 43489};
-    GenerateFractalPerlin(dirt_noise, chunk->ChunkTilePos.x, CHUNK_WIDTH, 50, 3, seeds, 0.7);
+    int surface_seeds[3] = {374839, 4384, 43489};
+    u32 cave_seeds[] = {548498, 845122, 209062, 73420};
+    NoiseGenerator *gen = CreateNoiseGenerator(cave_seeds, 4);
+    NoiseGenerator *gen2= CreateNoiseGenerator(&cave_seeds[2], 2);
+    NoiseGenerator *gen3= CreateNoiseGenerator(&cave_seeds[1], 2);
+    NoiseGenerator *gen4= CreateNoiseGenerator(&cave_seeds[3], 1);
+
+    GenerateFractalPerlin(dirt_noise, chunk->ChunkTilePos.x, CHUNK_WIDTH, 50, 3, surface_seeds, 0.7);
     GenerateNoise(stone_noise, chunk->ChunkTilePos.x, CHUNK_WIDTH, 15, 329578, false);
+    // GeneratePerlin2D(gen, cave_noise, chunk->ChunkTilePos, CHUNK_WIDTH, 9, false);
+    GenerateFractalPerlin2D(gen, small_cave_noise, chunk->ChunkTilePos, CHUNK_WIDTH, 30, false, 0.6);
+    GenerateFractalPerlin2D(gen2, big_cave_noise, chunk->ChunkTilePos, CHUNK_WIDTH, 110, false, 0.4);
+    GenerateFractalPerlin2D(gen3, spagetti_cave_noise, chunk->ChunkTilePos, CHUNK_WIDTH, 90, false, 0.2);
+    GenerateFractalPerlin2D(gen4, spagetti_cutter_noise, chunk->ChunkTilePos, CHUNK_WIDTH, 90, false, 0.2);
     // GenerateNoise(trench_noise, chunk->ChunkTilePos.x, CHUNK_WIDTH, 90, 473897, true);
 
     for (int y = 0; y < CHUNK_HEIGHT; y++) {
@@ -145,16 +162,51 @@ static void GenerateTerrain(Chunk *chunk) {
 
             if (world_y == dirt_height) { // grass at the top
                 chunk->Data[y * CHUNK_WIDTH + x] = 1;
-
+/*
                 if (world_y < stone_height) {
                     chunk->Data[y * CHUNK_WIDTH + x] = 3;
-                }
+                } */
             }
             if (world_y < dirt_height) { // dirt below
                 chunk->Data[y * CHUNK_WIDTH + x] = 2;
 
                 if (world_y < stone_height) {
                     chunk->Data[y * CHUNK_WIDTH + x] = 3;
+
+                    // small caves
+                    f32 density = small_cave_noise[y * CHUNK_WIDTH + x];
+                    density = density * 0.5 + 0.5;
+
+                    // big caves
+                    f32 density2 = big_cave_noise[y * CHUNK_WIDTH + x];
+                    density2 = density2 * 0.5 + 0.5;
+
+                    //spagetti caves
+                    f32 density3 = spagetti_cave_noise[y * CHUNK_WIDTH + x];
+                    // density3 *= 2;
+                    density3 = abs(density3);
+                    density3 = density3 * (4 + density3);
+                    f32 cutter = spagetti_cutter_noise[y * CHUNK_WIDTH + x];
+                    // cutter *= 2.5;
+                    // cutter += 2.5;
+                    cutter = cutter * 0.5 + 0.5;
+                    cutter /= 6;
+                    // cutter *= 1 / (5 + cutter);
+
+                    if (world_y > -50) {
+                        f32 density_weight = (f32(world_y) + 50) / 50;
+                        density_weight = density_weight * density_weight + 1;
+                        density *= density_weight;
+                        density2 *= density_weight;
+                        density3 *= density_weight;
+                    }
+
+                    if (density < 0.45 || density2 < 0.37 || density3 < cutter) {
+                        chunk->Data[y * CHUNK_WIDTH + x] = 0;
+                    }
+                    /* else {
+                    chunk->Data[y * CHUNK_WIDTH + x] = 255;
+                } */
                 }
             }
         }

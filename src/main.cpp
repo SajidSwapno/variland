@@ -35,22 +35,27 @@ int main(void) {
 
         DrawRectangle((current_tile.x * TILE_SIZE) + s.screen_to_origin.x, (current_tile.y * TILE_SIZE) + s.screen_to_origin.y, TILE_SIZE, TILE_SIZE, RED);
 
+        // FPS
+        char fps[30] = {0};
+        snprintf(fps, 30, "FPS: %d", GetFPS());
+        DrawText(fps, 50, 50, 20, BLACK);
+
         // Draw mouse pos
         char pos[20] = {0};
         snprintf(pos, 20, "Mouse: (%.0f, %.0f)", mouse_position.x, mouse_position.y);
-        DrawText(pos, 50, 50, 20, BLACK);
+        DrawText(pos, 50, 80, 20, BLACK);
 
         char center[20] = {0};
         snprintf(center, 20, "Center: (%.0f, %.0f)", s.screen_center.x, s.screen_center.y);
-        DrawText(center, 50, 80, 20, BLACK);
+        DrawText(center, 50, 110, 20, BLACK);
 
         char ccenter[20] = {0};
         snprintf(ccenter, 20, "CCenter: (%.0f, %.0f)", s.chunk_screen_center.x, s.chunk_screen_center.y);
-        DrawText(ccenter, 50, 110, 20, BLACK);
+        DrawText(ccenter, 50, 140, 20, BLACK);
 
         char mem_usage[30] = {0};
         snprintf(mem_usage, 30, "Alloc/Free: (%d, %d)", s.chunks_allocated, s.chunks_freed);
-        DrawText(mem_usage, 50, 140, 20, BLACK);
+        DrawText(mem_usage, 50, 170, 20, BLACK);
 
         DrawCircle(s.screen_to_origin.x, s.screen_to_origin.y, 5, RED);
 
